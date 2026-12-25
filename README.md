@@ -4,4 +4,6 @@ Catálogo com os 1.025 Pokémon das 9 gerações. Procure pelo nome, número, ti
 
 Na ficha, o botão 🔊 Ouvir fala o nome e a descrição, e os outros 🔊 leem cada parte em voz alta, com a voz em português do próprio aparelho.
 
+**Foto** e **Descrever** usam uma função no Cloudflare (`worker/worker.js`, Workers AI), com limite de 50 buscas por dia somando todo mundo. A foto é reduzida no aparelho e não é guardada pela função. É um palpite: vai bem com os Pokémon famosos e com cartas, e erra bastante com os menos conhecidos.
+
 Dados da [PokéAPI](https://pokeapi.co) (`data.json`, gerado a partir dos CSVs do repositório da PokéAPI). As imagens são carregadas direto do repositório de sprites da PokéAPI. Pokémon é marca da Nintendo, Game Freak e Creatures. Projeto de fã, sem fins comerciais.

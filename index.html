@@ -107,8 +107,8 @@ select{height:44px;border-radius:10px;border:1px solid var(--line);background:va
 <p class="sub" id="sub">Carregando os 1.025 Pokémon…</p>
 <div class="bar">
 <input id="q" type="search" placeholder="Nome, número, tipo ou habilidade" autocomplete="off" aria-label="Procurar Pokémon">
-<button class="btn" id="photoBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
-<button class="btn ghost" id="descBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Descrever</button>
+<button class="btn" id="photoBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
+<button class="btn ghost" id="descBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Descrever</button>
 <input id="file" type="file" accept="image/*" hidden>
 </div>
 </div></header>
@@ -284,41 +284,49 @@ $('gens').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)r
 let tm;$('q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{S.q=e.target.value;render()},120)});
 for(const [id,k,f] of [['fColor','color'],['fHab','hab'],['fShape','shape'],['fCat','cat'],['fWeak','weak'],['fMin','min',Number],['fSort','sort']])$(id).addEventListener('change',e=>{S[k]=f?f(e.target.value):e.target.value;render()});
 $('clear').addEventListener('click',()=>{Object.assign(S,{q:'',types:[],gens:[],color:'',hab:'',shape:'',cat:'',weak:'',min:0,sort:'id'});syncInputs();render()});
-/* foto e descrição com Claude */
-let sample=null,ctl=null;
+/* foto e descrição: função no Cloudflare (pasta worker/), com limite diário */
+const IA='https://pokedex-ia.fernando-apparecido.workers.dev/';
+let ctl=null;
+async function buscar(corpo,signal){
+  let r;try{r=await fetch(IA,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo),signal:AbortSignal.any?AbortSignal.any([signal,AbortSignal.timeout(45000)]):signal})}
+  catch(e){throw {code:signal.aborted?'cancelled':'rede'}}
+  const d=await r.json().catch(()=>null);
+  if(!r.ok||!Array.isArray(d?.found))throw {code:d?.erro||'ia'};
+  return d;
+}
 const ai=$('ai');
 function aiShell(title,extra=''){ai.hidden=false;ai.innerHTML=`<div class="head"><h2>${title}</h2><button class="clear" id="aiX">Fechar</button></div>${extra}<p class="status" id="aiS">Pensando…</p><div class="found" id="aiF"></div>`;$('aiX').onclick=()=>{ctl?.abort();ai.hidden=true};ai.scrollIntoView({behavior:'smooth',block:'start'})}
-const errMsg=c=>({not_granted:'Você não permitiu que a página use o Claude. A busca por nome e filtros continua funcionando.',rate_limited:'Muitos pedidos seguidos. Espere um pouco e tente de novo.',image_rejected:'Não consegui ler essa imagem. Tente outra foto, em JPG ou PNG.',refused:'O Claude não respondeu a esse pedido. Tente outra foto ou outras palavras.',session_expired:'Sua sessão expirou. Entre de novo no Claude e tente outra vez.',invalid_json:'A resposta veio num formato inesperado. Tente de novo.',cancelled:''}[c]??'Algo deu errado. Tente de novo.');
-function match(name){const k=norm(name);if(byNorm[k])return byNorm[k];const f=P.find(p=>p.key.startsWith(k)||k.startsWith(p.key));return f||null}
-function showFound(list){
-  const F=$('aiF');const hits=[];const miss=[];
-  for(const it of list){const p=match(it?.name||'');if(p&&!hits.some(h=>h.p.id===p.id))hits.push({p,it});else if(!p&&it?.name)miss.push(it.name)}
-  F.innerHTML=hits.map(({p,it})=>card(p).replace('</button>',`${it.confidence?`<div class="x">certeza ${esc(it.confidence)}</div>`:''}${it.note?`<div class="x">${esc(it.note)}</div>`:''}</button>`)).join('');
-  $('aiS').textContent=hits.length?`${hits.length} Pokémon encontrado${hits.length>1?'s':''}. Toque num cartão para ver a ficha.`+(miss.length?` Não achei no catálogo: ${miss.join(', ')}.`:''):'Não reconheci nenhum Pokémon. Tente uma foto mais de perto ou com mais luz.';
+const errMsg=c=>({limite:'As buscas de hoje acabaram. Amanhã tem mais! A busca por nome e os filtros continuam funcionando.',rede:'Sem conexão com a busca. Veja se a internet está ligada e tente de novo.',grande:'Essa foto é grande demais. Tente outra.',imagem:'Não consegui abrir essa imagem. Tente outra foto, em JPG ou PNG.'}[c]??'Algo deu errado. Tente de novo.');
+function match(name){const k=norm(name);if(byNorm[k])return byNorm[k];if(k.length<4)return null;const f=P.find(p=>p.key.startsWith(k)||k.startsWith(p.key));return f||null}
+function showFound({found:list,restam}){
+  const F=$('aiF');const hits=[];
+  for(const it of list){const p=match(it?.name||'');if(p&&!hits.some(h=>h.p.id===p.id))hits.push({p,it})}
+  F.innerHTML=hits.map(({p,it})=>card(p).replace('</button>',`${it.confidence?`<div class="x">${it.confidence==='palpite'?'palpite':'certeza '+esc(it.confidence)}</div>`:''}${it.note?`<div class="x">${esc(it.note)}</div>`:''}</button>`)).join('');
+  $('aiS').textContent=hits.length?`${hits.length} Pokémon encontrado${hits.length>1?'s':''}. Toque num cartão para ver a ficha.`+' A busca pode errar, principalmente com os menos famosos.':'Não reconheci nenhum Pokémon. Tente uma foto mais de perto e com mais luz, ou outras palavras.';
+  if(restam<=10)$('aiS').textContent+=` Restam ${restam} buscas hoje.`;
 }
-async function shrink(file){try{const bm=await createImageBitmap(file);const s=Math.min(1,1400/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.88))}catch{return file}}
-async function byPhoto(file){
-  ctl?.abort();ctl=new AbortController();
-  const url=URL.createObjectURL(file);
-  aiShell('Busca por foto',`<img alt="Sua foto" src="${url}">`);
-  const img=await shrink(file);
-  try{
-    const r=await sample.json('Look at this photo. It may show Pokémon as toys, figures, plushies, cards, drawings, a game screen or a costume. Identify every distinct Pokémon species you can see, up to 30. Use the official English species name (for example "Mr. Mime", "Nidoran♀", "Farfetch\'d"). Reply with only JSON: {"found":[{"name":"Pikachu","confidence":"alta","note":"boneco amarelo à esquerda"}]} where confidence is "alta", "média" or "baixa" and note is a short Portuguese hint of where it is or why you are unsure. If you see no Pokémon, reply {"found":[]}.',{images:[img],signal:ctl.signal});
-    showFound(Array.isArray(r?.found)?r.found:[]);
-  }catch(e){if(e?.code==='cancelled')return;$('aiS').textContent=errMsg(e?.code);if(e?.code==='not_granted'||e?.code==='images_unavailable')$('photoBtn').hidden=true}
+async function shrink(file){
+  try{const bm=await createImageBitmap(file);const s=Math.min(1,1024/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(bm,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.85)}
+  catch{throw {code:'imagem'}}
 }
-async function byDesc(text){
-  ctl?.abort();ctl=new AbortController();
-  aiShell('Busca por descrição',`<p>“${esc(text)}”</p>`);
-  try{
-    const r=await sample.json('A user in Brazil describes a Pokémon in Portuguese and wants to know which one it is. Description: """'+text.slice(0,500)+'"""\nList up to 8 Pokémon species that best match, most likely first, using official English species names. Reply with only JSON: {"found":[{"name":"Lapras","confidence":"alta","note":"motivo curto em português"}]}.',{signal:ctl.signal,modelTier:'default'});
-    showFound(Array.isArray(r?.found)?r.found:[]);
-  }catch(e){if(e?.code==='cancelled')return;$('aiS').textContent=errMsg(e?.code);if(e?.code==='not_granted')$('descBtn').hidden=true}
+async function pedir(corpo){
+  const me=ctl=new AbortController();
+  try{const d=await buscar(await corpo(),me.signal);if(ctl===me&&!me.signal.aborted)showFound(d)}
+  catch(e){if(ctl===me&&!me.signal.aborted)$('aiS').textContent=errMsg(e?.code)}
+}
+let fotoUrl='';
+function byPhoto(file){
+  ctl?.abort();URL.revokeObjectURL(fotoUrl);fotoUrl=URL.createObjectURL(file);
+  aiShell('Busca por foto',`<img alt="Sua foto" src="${fotoUrl}"><p class="note">A foto é enviada para a IA da Cloudflare só para esta busca. Evite fotos com pessoas.</p>`);
+  pedir(async()=>({foto:await shrink(file)}));
+}
+function byDesc(text){
+  ctl?.abort();aiShell('Busca por descrição',`<p>“${esc(text)}”</p>`);
+  pedir(async()=>({texto:text}));
 }
 $('photoBtn').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)byPhoto(f)};
-$('descBtn').onclick=()=>{ai.hidden=false;ai.innerHTML=`<div class="head"><h2>Descreva o Pokémon</h2><button class="clear" id="aiX">Fechar</button></div><p class="note">Ex.: “tartaruga azul com canhões no casco” ou “rato amarelo que solta choque”.</p><form id="dForm" class="bar" style="margin-top:8px"><input id="dText" type="text" style="border:1px solid var(--line)" placeholder="Como ele é?" aria-label="Descrição"><button class="btn" style="background:var(--red);color:#fff">Procurar</button></form>`;$('aiX').onclick=()=>{ai.hidden=true};$('dText').focus();$('dForm').onsubmit=ev=>{ev.preventDefault();const v=$('dText').value.trim();if(v)byDesc(v)}};
-(async()=>{try{sample=await window.claude?.use?.('sample');if(!sample)return;$('descBtn').hidden=false;const l=await sample.limits().catch(()=>null);if(l?.images){$('photoBtn').hidden=false;$('file').accept=l.images.mediaTypes?.join(',')||'image/*'}}catch{}})();
+$('descBtn').onclick=()=>{ctl?.abort();ai.hidden=false;ai.innerHTML=`<div class="head"><h2>Descreva o Pokémon</h2><button class="clear" id="aiX">Fechar</button></div><p class="note">Ex.: “tartaruga azul com canhões no casco” ou “rato amarelo que solta choque”.</p><form id="dForm" class="bar" style="margin-top:8px"><input id="dText" type="text" style="border:1px solid var(--line)" placeholder="Como ele é?" aria-label="Descrição"><button class="btn" style="background:var(--red);color:#fff">Procurar</button></form>`;$('aiX').onclick=()=>{ai.hidden=true};$('dText').focus();$('dForm').onsubmit=ev=>{ev.preventDefault();const v=$('dText').value.trim();if(v)byDesc(v)}};
 /* início */
 async function start(saved){
   try{
