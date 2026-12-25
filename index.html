@@ -93,6 +93,7 @@ select{height:44px;border-radius:10px;border:1px solid var(--line);background:va
 .evo button{background:var(--bg);border:2px solid transparent;border-radius:14px;padding:6px 8px;font-size:13px}
 .evo button[aria-current=true]{border-color:var(--ink)}
 .evo .ar{color:var(--mute)}
+.desc{margin:8px 0 12px}
 .body h3.hs{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .body .say{flex:none;width:44px;height:44px;border-radius:22px;border:0;background:var(--bg);font-size:18px}
 .say[aria-pressed=true]{outline:3px solid #2f7bf5}
@@ -204,31 +205,27 @@ function render(){
 function syncInputs(){$('q').value=S.q;$('fColor').value=S.color;$('fHab').value=S.hab;$('fShape').value=S.shape;$('fCat').value=S.cat;$('fWeak').value=S.weak;$('fMin').value=String(S.min);$('fSort').value=S.sort}
 /* leitura em voz alta, com a voz do aparelho */
 const TTS='speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
-const ORD=['','Primeira','Segunda','Terceira','Quarta','Quinta','Sexta','Sétima','Oitava','Nona'];
+const ORD=['','primeira','segunda','terceira','quarta','quinta','sexta','sétima','oitava','nona'];
 let talk=null;
 const sayBtn=(k,l)=>TTS?`<button class="say" data-say="${k}" aria-pressed="false" aria-label="${l}">🔊</button>`:'';
 const lista=(a,c='e')=>a.length>1?a.slice(0,-1).join(', ')+` ${c} `+a[a.length-1]:a[0]||'';
 const nomes=ts=>lista(ts.map(t=>T[t][0]));
+const descr=p=>`Pokémon ${p.fl&1?'lendário ':''}${p.fl&2?'mítico ':''}${p.fl&4?'bebê ':''}${p.t.length>1?'dos tipos':'do tipo'} ${nomes(p.t)}, da ${ORD[p.gen]} geração, da região de ${GEN[p.gen]}.`;
 function falas(p,k){
-  const n=v=>(v/10).toLocaleString('pt-BR');const o=[];
-  if(k==='tudo'){
-    o.push(`${p.name}.`,`Número ${p.id}. ${p.t.length>1?'Tipos':'Tipo'} ${nomes(p.t)}.`,`${ORD[p.gen]} geração, ${GEN[p.gen]}.`);
-    if(p.fl&1)o.push('É um Pokémon lendário.');if(p.fl&2)o.push('É um Pokémon mítico.');if(p.fl&4)o.push('É um Pokémon bebê.');
-    o.push(`Altura: ${n(p.h)} ${p.h<20?'metro':'metros'}. Peso: ${n(p.w)} ${p.w<20?'quilo':'quilos'}.`);
-    if(HAB[p.hab])o.push(`Habitat: ${HAB[p.hab]}.`);
-  }
-  if(k==='tudo'||k==='hab'){
+  const o=[];
+  if(k==='desc')o.push(`${p.name}.`,descr(p));
+  if(k==='hab'){
     o.push(p.ab.length>1?'Habilidades:':'Habilidade:',...p.ab.map(i=>({en:AB[i]})));
     if(p.hid>=0)o.push('Habilidade oculta:',{en:AB[p.hid]});
   }
-  if(k==='tudo'||k==='st'){
+  if(k==='st'){
     const L=['Vida','Ataque','Defesa','Ataque especial','Defesa especial','Velocidade'];
     o.push(...p.s.map((v,i)=>`${L[i]}: ${v}.`),`Força total: ${p.tot}.`);
   }
-  if(k==='tudo'||k==='wk')for(const [m,l] of [[4,'Muito fraco contra'],[2,'Fraco contra'],[.5,'Recebe metade do dano de'],[.25,'Recebe um quarto do dano de'],[0,'Imune a']]){
+  if(k==='wk')for(const [m,l] of [[4,'Muito fraco contra'],[2,'Fraco contra'],[.5,'Recebe metade do dano de'],[.25,'Recebe um quarto do dano de'],[0,'Imune a']]){
     const ts=TK.filter(a=>p.wk[a]===m);if(ts.length)o.push(`${l}: ${nomes(ts)}.`);
   }
-  if(k==='tudo'||k==='evo'){
+  if(k==='evo'){
     const by=[];for(const e of chains[p.chain]||[])(by[depth(e)]??=[]).push(e.name);
     const f=by.filter(Boolean);
     o.push(f.length>1?`Evoluções: ${lista(f[0],'ou')}.`:'Este Pokémon não evolui.',...f.slice(1).map(x=>`Depois: ${lista(x,'ou')}.`));
@@ -259,9 +256,10 @@ function open(p,push=true){
   const evo=ch.length>1?ch.map((e,i)=>`${i&&depth(e)>depth(ch[i-1])?'<span class="ar">→</span>':''}<button data-id="${e.id}" ${e.id===p.id?'aria-current="true"':''}>${img(e.id,.8)}${esc(e.name)}</button>`).join(''):'<p class="note">Este Pokémon não evolui.</p>';
   const mx=Math.max(...p.s,150);
   $('box').innerHTML=`<div class="top" style="background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),linear-gradient(160deg,${c},${T[p.t[1]||p.t[0]][1]})">
-  <div class="navs"><button id="xClose" aria-label="Fechar">✕ Fechar</button>${TTS?'<button class="say" data-say="tudo" aria-pressed="false" aria-label="Ouvir a ficha">🔊 Ouvir</button>':''}<span><button id="xPrev" aria-label="Anterior">‹</button> <button id="xNext" aria-label="Próximo">›</button></span></div>
+  <div class="navs"><button id="xClose" aria-label="Fechar">✕ Fechar</button>${TTS?'<button class="say" data-say="desc" aria-pressed="false" aria-label="Ouvir o nome e a descrição">🔊 Ouvir</button>':''}<span><button id="xPrev" aria-label="Anterior">‹</button> <button id="xNext" aria-label="Próximo">›</button></span></div>
   <div class="hero">${img(p.id)}<div><div>${pad(p.id)} · ${p.gen}ª geração (${GEN[p.gen]})</div><h2>${esc(p.name)}</h2><div class="ts">${p.t.map(tchip).join('')}</div></div></div></div>
   <div class="body">
+  <p class="desc">${descr(p)}</p>
   <div class="facts"><div><b>Altura</b>${(p.h/10).toLocaleString('pt-BR')} m</div><div><b>Peso</b>${(p.w/10).toLocaleString('pt-BR')} kg</div><div><b>Cor</b>${COL[p.color]?.[0]||'—'}</div><div><b>Formato</b>${SHP[p.shape]||'—'}</div><div><b>Habitat</b>${HAB[p.hab]||'—'}</div><div><b>Categoria</b>${cat}</div></div>
   <h3 class="hs">Habilidades${sayBtn('hab','Ouvir as habilidades')}</h3><p style="margin:0">${ab}</p>
   <h3 class="hs">Status base · total ${p.tot}${sayBtn('st','Ouvir os status')}</h3>${p.s.map((v,i)=>`<div class="st"><span>${STN[i]}</span><span class="v">${v}</span><div class="tr"><span style="width:${v/mx*100}%;background:${v>=100?'#3a9a4a':v>=60?'#e0a811':'#d6553b'}"></span></div></div>`).join('')}
