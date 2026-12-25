@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pokédex</title>
+<meta name="description" content="Catálogo com os 1.025 Pokémon: busca por nome, número, tipo, geração, cor, habitat, formato, habilidade e força.">
+<meta name="theme-color" content="#d62839">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f4f1,#14161b);--panel:light-dark(#fff,#1e2128);--ink:light-dark(#1b1d22,#eceef2);--mute:light-dark(#62666f,#a3a8b3);--line:light-dark(#e2ded8,#2e323b);--red:#d62839;--red2:light-dark(#b01f2e,#ff5a68);--band:light-dark(#d62839,#8f1622)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #2f7bf5;outline-offset:2px}
+header{background:var(--band);color:#fff;padding:18px 16px 22px}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 4px;font-weight:700}
+.sub{margin:0 0 16px;opacity:.9;font-size:15px}
+.bar{display:flex;gap:8px;flex-wrap:wrap}
+.bar input{flex:1 1 220px;height:48px;border-radius:12px;border:0;padding:0 14px;font-size:16px;background:#fff;color:#1b1d22}
+.btn{height:48px;border-radius:12px;border:0;padding:0 16px;font-weight:500;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#8f1622}
+.btn.ghost{background:rgba(255,255,255,.16);color:#fff}
+.btn svg{width:20px;height:20px}
+.btn[hidden]{display:none}
+main{padding:14px 16px 40px}
+.sec{margin:0 0 10px}
+.lbl{font-size:13px;color:var(--mute);margin:0 0 6px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.chip{flex:none;min-height:38px;border-radius:19px;border:1px solid var(--line);background:var(--panel);padding:0 13px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.t{display:inline-block;border-radius:6px;padding:1px 8px;font-size:12px;font-weight:500;color:#fff;text-shadow:0 1px 1px rgba(0,0,0,.25)}
+details.more{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:8px 0 12px}
+details.more summary{min-height:44px;display:flex;align-items:center;font-weight:500;cursor:pointer}
+.grid4{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;padding:4px 0 12px}
+.grid4 label{display:grid;gap:4px;font-size:13px;color:var(--mute)}
+select{height:44px;border-radius:10px;border:1px solid var(--line);background:var(--bg);padding:0 8px;font-size:16px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0}
+.count{font-weight:500}
+.clear{background:none;border:0;color:var(--red2);font-weight:500;min-height:44px;padding:0 4px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:10px 8px 10px;text-align:center;content-visibility:auto;contain-intrinsic-size:auto 170px;width:100%}
+.card:hover{border-color:var(--mute)}
+.card .n{font-size:12px;color:var(--mute)}
+.card .nm{font-weight:500;font-size:15px;line-height:1.2;margin:2px 0 6px;overflow-wrap:anywhere}
+.card .ts{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.card .x{font-size:12px;color:var(--mute);margin-top:4px}
+.sp{--k:1;display:block;width:calc(84px*var(--k));height:calc(84px*var(--k));margin:0 auto;object-fit:contain;image-rendering:pixelated}
+.empty{padding:40px 0;text-align:center;color:var(--mute)}
+/* painel de IA */
+#ai{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:0 0 14px}
+#ai[hidden]{display:none}
+#ai .head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+#ai h2{font-size:18px;margin:0}
+#ai p{margin:6px 0}
+#ai img{max-width:160px;max-height:160px;border-radius:10px;display:block;margin:8px 0}
+.status{color:var(--mute);font-size:14px}
+.found{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
+.found .card{width:132px;flex:none}
+.note{font-size:12px;color:var(--mute);margin:2px 0 0}
+/* ficha */
+#sheet{position:fixed;inset:0;z-index:10;display:none;background:rgba(10,10,14,.55);align-items:flex-end;justify-content:center}
+#sheet.open{display:flex}
+.box{background:var(--panel);width:min(720px,100%);max-height:92vh;overflow:auto;border-radius:20px 20px 0 0;padding:0 0 24px}
+@media(min-width:760px){#sheet{align-items:center}.box{border-radius:20px}}
+.top{padding:14px 16px 8px;color:#fff;position:relative}
+.top .navs{display:flex;justify-content:space-between;gap:8px}
+.top button{height:44px;min-width:44px;border-radius:22px;border:0;background:rgba(0,0,0,.22);color:#fff;font-size:15px;padding:0 14px}
+.hero{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:6px 0 4px}
+.hero .sp{--k:2;flex:none;margin:0;filter:drop-shadow(0 4px 6px rgba(0,0,0,.25))}
+.hero h2{font-size:clamp(28px,6vw,40px);line-height:1.05;margin:0}
+.hero .ts{margin-top:8px;display:flex;gap:6px;flex-wrap:wrap}
+.hero .ts .t{font-size:14px;background:rgba(255,255,255,.22)!important;border:1px solid rgba(255,255,255,.4)}
+.body{padding:8px 16px 0}
+.body h3{font-size:15px;margin:18px 0 8px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.facts div{background:var(--bg);border-radius:12px;padding:8px 10px}
+.facts b{display:block;font-size:12px;color:var(--mute);font-weight:400}
+.st{display:grid;grid-template-columns:92px 36px minmax(0,1fr);gap:8px;align-items:center;font-size:14px;margin:4px 0}
+.st .v{text-align:end;font-weight:500}
+.st .tr{height:10px;border-radius:5px;background:var(--bg);overflow:hidden}
+.st .tr span{display:block;height:100%;border-radius:5px}
+.wk{display:grid;grid-template-columns:62px minmax(0,1fr);gap:8px;align-items:start;margin:6px 0;font-size:14px}
+.wk .ts{display:flex;gap:4px;flex-wrap:wrap}
+.evo{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.evo button{background:var(--bg);border:2px solid transparent;border-radius:14px;padding:6px 8px;font-size:13px}
+.evo button[aria-current=true]{border-color:var(--ink)}
+.evo .ar{color:var(--mute)}
+.foot{font-size:12px;color:var(--mute);text-align:center;margin:24px 0 0}
+@media(prefers-reduced-motion:no-preference){.card{transition:border-color .15s}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Pokédex</h1>
+<p class="sub" id="sub">Carregando os 1.025 Pokémon…</p>
+<div class="bar">
+<input id="q" type="search" placeholder="Nome, número, tipo ou habilidade" autocomplete="off" aria-label="Procurar Pokémon">
+<button class="btn" id="photoBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
+<button class="btn ghost" id="descBtn" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Descrever</button>
+<input id="file" type="file" accept="image/*" hidden>
+</div>
+</div></header>
+<main class="wrap">
+<section id="ai" hidden aria-live="polite"></section>
+<div class="sec"><p class="lbl">Tipo (escolha até dois)</p><div class="chips" id="types"></div></div>
+<div class="sec"><p class="lbl">Geração</p><div class="chips" id="gens"></div></div>
+<details class="more"><summary>Mais características</summary>
+<div class="grid4">
+<label>Cor<select id="fColor"></select></label>
+<label>Habitat<select id="fHab"></select></label>
+<label>Formato<select id="fShape"></select></label>
+<label>Categoria<select id="fCat"><option value="">Todas</option><option value="1">Lendários</option><option value="2">Míticos</option><option value="4">Bebês</option><option value="0">Comuns</option></select></label>
+<label>Fraco contra<select id="fWeak"></select></label>
+<label>Força mínima (total)<select id="fMin"><option value="0">Qualquer</option><option>300</option><option>400</option><option>500</option><option>580</option><option>600</option><option>680</option></select></label>
+<label>Ordenar por<select id="fSort"><option value="id">Número</option><option value="name">Nome</option><option value="tot">Força total</option><option value="0">HP</option><option value="1">Ataque</option><option value="2">Defesa</option><option value="3">Ataque Esp.</option><option value="4">Defesa Esp.</option><option value="5">Velocidade</option><option value="w">Peso</option><option value="h">Altura</option></select></label>
+</div>
+<p class="note">O habitat só existe para os Pokémon das gerações 1 a 3.</p>
+</details>
+<div class="row"><span class="count" id="count"></span><button class="clear" id="clear" hidden>Limpar filtros</button></div>
+<div id="grid"></div>
+<p class="foot">Dados e imagens da PokéAPI (pokeapi.co), fã-projeto sem fins comerciais. Pokémon é marca da Nintendo, Game Freak e Creatures.</p>
+</main>
+<div id="sheet" role="dialog" aria-modal="true" aria-label="Ficha do Pokémon"><div class="box" id="box"></div></div>
+<script>
+{
+const T={normal:['Normal','#9a9a8c'],fire:['Fogo','#e8662c'],water:['Água','#3d8fe0'],grass:['Planta','#4fa64a'],electric:['Elétrico','#e0b411'],ice:['Gelo','#4bb8c9'],fighting:['Lutador','#bf4430'],poison:['Venenoso','#9346a8'],ground:['Terrestre','#c59a42'],flying:['Voador','#7d8fe6'],psychic:['Psíquico','#e9508a'],bug:['Inseto','#8fa31d'],rock:['Pedra','#b19e5a'],ghost:['Fantasma','#6c5aa8'],dragon:['Dragão','#5a4fe0'],dark:['Sombrio','#5b4a3f'],steel:['Aço','#7f97a8'],fairy:['Fada','#e37ed9']};
+const TK=Object.keys(T);
+const CH={normal:{h:'rock steel',z:'ghost'},fire:{s:'grass ice bug steel',h:'fire water rock dragon'},water:{s:'fire ground rock',h:'water grass dragon'},electric:{s:'water flying',h:'electric grass dragon',z:'ground'},grass:{s:'water ground rock',h:'fire grass poison flying bug dragon steel'},ice:{s:'grass ground flying dragon',h:'fire water ice steel'},fighting:{s:'normal ice rock dark steel',h:'poison flying psychic bug fairy',z:'ghost'},poison:{s:'grass fairy',h:'poison ground rock ghost',z:'steel'},ground:{s:'fire electric poison rock steel',h:'grass bug',z:'flying'},flying:{s:'grass fighting bug',h:'electric rock steel'},psychic:{s:'fighting poison',h:'psychic steel',z:'dark'},bug:{s:'grass psychic dark',h:'fire fighting poison flying ghost steel fairy'},rock:{s:'fire ice flying bug',h:'fighting ground steel'},ghost:{s:'psychic ghost',h:'dark',z:'normal'},dragon:{s:'dragon',h:'steel',z:'fairy'},dark:{s:'psychic ghost',h:'fighting dark fairy'},steel:{s:'ice rock fairy',h:'fire water electric steel'},fairy:{s:'fighting dragon dark',h:'fire poison steel'}};
+const eff=(a,d)=>{const c=CH[a];return (c.s||'').split(' ').includes(d)?2:(c.h||'').split(' ').includes(d)?.5:(c.z||'').split(' ').includes(d)?0:1};
+const COL={black:['Preto','#2b2b2b'],blue:['Azul','#3d7be0'],brown:['Marrom','#8a5a32'],gray:['Cinza','#9a9a9a'],green:['Verde','#4fa64a'],pink:['Rosa','#ef8fbf'],purple:['Roxo','#8a4fb8'],red:['Vermelho','#d62839'],white:['Branco','#e9e9e9'],yellow:['Amarelo','#eac31f']};
+const HAB={cave:'Caverna',forest:'Floresta',grassland:'Campo',mountain:'Montanha',rare:'Raro','rough-terrain':'Terreno acidentado',sea:'Mar',urban:'Cidade','waters-edge':"Beira d'água"};
+const SHP={armor:'Couraça',arms:'Com braços',ball:'Bola',blob:'Amorfo','bug-wings':'Inseto alado',fish:'Peixe',heads:'Várias cabeças',humanoid:'Humanoide',legs:'Com pernas',quadruped:'Quadrúpede',squiggle:'Serpente',tentacles:'Tentáculos',upright:'Bípede',wings:'Com asas'};
+const GEN=['','Kanto','Johto','Hoenn','Sinnoh','Unova','Kalos','Alola','Galar','Paldea'];
+const STN=['HP','Ataque','Defesa','Ataque Esp.','Defesa Esp.','Velocidade'];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/♀/g,'f').replace(/♂/g,'m').replace(/[^a-z0-9]/g,'');
+const slug=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/♀/g,'-f').replace(/♂/g,'-m').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+const pad=n=>'#'+String(n).padStart(4,'0');
+const SPR='https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/';
+const img=(id,k)=>`<img class="sp" ${k?`style="--k:${k}"`:''} src="${SPR}${id}.png" alt="" loading="lazy" decoding="async" width="96" height="96">`;
+const tchip=t=>`<span class="t" style="background:${T[t][1]}">${T[t][0]}</span>`;
+let P=[],AB=[],byId={},bySlug={},byNorm={},chains={};
+const S={q:'',types:[],gens:[],color:'',hab:'',shape:'',cat:'',weak:'',min:0,sort:'id'};
+const weakOf=p=>{const o={};for(const a of TK)o[a]=p.t.reduce((m,d)=>m*eff(a,d),1);return o};
+function load(d){
+  AB=d.abilities;
+  P=d.p.map(r=>{const p={id:r[0],name:r[1],gen:r[2],t:r[3],h:r[4],w:r[5],s:r[6],ab:r[7],hid:r[8],color:r[9],shape:r[10],hab:r[11],fl:r[12],from:r[13],chain:r[14]};p.tot=p.s.reduce((a,b)=>a+b,0);p.slug=slug(p.name);p.key=norm(p.name);p.abt=[...p.ab,p.hid].filter(x=>x>=0).map(x=>norm(AB[x])).join(' ');p.tt=p.t.map(t=>norm(T[t][0])+' '+t).join(' ')+' '+norm(COL[p.color]?.[0]||'');p.wk=weakOf(p);return p});
+  for(const p of P){byId[p.id]=p;bySlug[p.slug]=p;byNorm[p.key]=p;(chains[p.chain]??=[]).push(p)}
+}
+function opts(){
+  $('types').innerHTML=TK.map(t=>`<button class="chip" data-t="${t}" aria-pressed="false"><i style="background:${T[t][1]}"></i>${T[t][0]}</button>`).join('');
+  $('gens').innerHTML=GEN.slice(1).map((g,i)=>`<button class="chip" data-g="${i+1}" aria-pressed="false">${i+1}ª · ${g}</button>`).join('');
+  $('fColor').innerHTML='<option value="">Todas</option>'+Object.entries(COL).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+  $('fHab').innerHTML='<option value="">Todos</option>'+Object.entries(HAB).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('fShape').innerHTML='<option value="">Todos</option>'+Object.entries(SHP).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('fWeak').innerHTML='<option value="">Qualquer tipo</option>'+TK.map(t=>`<option value="${t}">${T[t][0]}</option>`).join('');
+}
+const card=p=>`<button class="card" data-id="${p.id}">${img(p.id)}<div class="n">${pad(p.id)}</div><div class="nm">${esc(p.name)}</div><div class="ts">${p.t.map(tchip).join('')}</div>${S.sort!=='id'&&S.sort!=='name'?`<div class="x">${sortLabel(p)}</div>`:''}</button>`;
+function sortLabel(p){const s=S.sort;if(s==='tot')return 'Total '+p.tot;if(s==='w')return (p.w/10).toLocaleString('pt-BR')+' kg';if(s==='h')return (p.h/10).toLocaleString('pt-BR')+' m';return STN[+s]+' '+p.s[+s]}
+function filtered(){
+  const q=norm(S.q);const num=/^\d+$/.test(S.q.replace('#','').trim())?+S.q.replace('#','').trim():0;
+  let r=P.filter(p=>{
+    if(num&&p.id!==num)return false;
+    if(q&&!num&&!(p.key.includes(q)||p.abt.includes(q)||p.tt.includes(q)))return false;
+    if(S.types.length&&!S.types.every(t=>p.t.includes(t)))return false;
+    if(S.gens.length&&!S.gens.includes(p.gen))return false;
+    if(S.color&&p.color!==S.color)return false;
+    if(S.hab&&p.hab!==S.hab)return false;
+    if(S.shape&&p.shape!==S.shape)return false;
+    if(S.cat!==''&&(S.cat==='0'?p.fl!==0:!(p.fl&+S.cat)))return false;
+    if(S.weak&&p.wk[S.weak]<2)return false;
+    if(p.tot<S.min)return false;
+    return true});
+  const s=S.sort;
+  if(s==='name')r.sort((a,b)=>a.name.localeCompare(b.name));
+  else if(s==='tot')r.sort((a,b)=>b.tot-a.tot||a.id-b.id);
+  else if(s==='w')r.sort((a,b)=>b.w-a.w);
+  else if(s==='h')r.sort((a,b)=>b.h-a.h);
+  else if(s!=='id')r.sort((a,b)=>b.s[+s]-a.s[+s]||a.id-b.id);
+  return r;
+}
+function render(){
+  const r=filtered();
+  $('count').textContent=r.length===P.length?`Todos os ${P.length.toLocaleString('pt-BR')} Pokémon`:`${r.length.toLocaleString('pt-BR')} Pokémon encontrados`;
+  $('grid').innerHTML=r.length?r.map(card).join(''):'<p class="empty">Nenhum Pokémon com essas características. Tente tirar algum filtro.</p>';
+  for(const b of $('types').children)b.setAttribute('aria-pressed',S.types.includes(b.dataset.t));
+  for(const b of $('gens').children)b.setAttribute('aria-pressed',S.gens.includes(+b.dataset.g));
+  const any=S.q||S.types.length||S.gens.length||S.color||S.hab||S.shape||S.cat!==''||S.weak||S.min||S.sort!=='id';
+  $('clear').hidden=!any;
+  window.claude?.hot?.snapshot?.(()=>S);
+}
+function syncInputs(){$('q').value=S.q;$('fColor').value=S.color;$('fHab').value=S.hab;$('fShape').value=S.shape;$('fCat').value=S.cat;$('fWeak').value=S.weak;$('fMin').value=String(S.min);$('fSort').value=S.sort}
+/* ficha */
+let cur=null;
+function open(p,push=true){
+  cur=p;const c=T[p.t[0]][1];
+  const ab=p.ab.map(i=>esc(AB[i])).join(', ')+(p.hid>=0?` · oculta: ${esc(AB[p.hid])}`:'');
+  const cat=[p.fl&1?'Lendário':'',p.fl&2?'Mítico':'',p.fl&4?'Bebê':''].filter(Boolean).join(', ')||'Comum';
+  const g={4:[],2:[],.5:[],.25:[],0:[]};for(const a of TK){const m=p.wk[a];if(m in g)g[m].push(a)}
+  const wl=[[4,'4× fraco'],[2,'2× fraco'],[.5,'½ dano'],[.25,'¼ dano'],[0,'Imune']].filter(([m])=>g[m].length).map(([m,l])=>`<div class="wk"><span>${l}</span><div class="ts">${g[m].map(tchip).join('')}</div></div>`).join('');
+  const ch=(chains[p.chain]||[]).slice().sort((a,b)=>depth(a)-depth(b)||a.id-b.id);
+  const evo=ch.length>1?ch.map((e,i)=>`${i&&depth(e)>depth(ch[i-1])?'<span class="ar">→</span>':''}<button data-id="${e.id}" ${e.id===p.id?'aria-current="true"':''}>${img(e.id,.8)}${esc(e.name)}</button>`).join(''):'<p class="note">Este Pokémon não evolui.</p>';
+  const mx=Math.max(...p.s,150);
+  $('box').innerHTML=`<div class="top" style="background:linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),linear-gradient(160deg,${c},${T[p.t[1]||p.t[0]][1]})">
+  <div class="navs"><button id="xClose" aria-label="Fechar">✕ Fechar</button><span><button id="xPrev" aria-label="Anterior">‹</button> <button id="xNext" aria-label="Próximo">›</button></span></div>
+  <div class="hero">${img(p.id)}<div><div>${pad(p.id)} · ${p.gen}ª geração (${GEN[p.gen]})</div><h2>${esc(p.name)}</h2><div class="ts">${p.t.map(tchip).join('')}</div></div></div></div>
+  <div class="body">
+  <div class="facts"><div><b>Altura</b>${(p.h/10).toLocaleString('pt-BR')} m</div><div><b>Peso</b>${(p.w/10).toLocaleString('pt-BR')} kg</div><div><b>Cor</b>${COL[p.color]?.[0]||'—'}</div><div><b>Formato</b>${SHP[p.shape]||'—'}</div><div><b>Habitat</b>${HAB[p.hab]||'—'}</div><div><b>Categoria</b>${cat}</div></div>
+  <h3>Habilidades</h3><p style="margin:0">${ab}</p>
+  <h3>Status base · total ${p.tot}</h3>${p.s.map((v,i)=>`<div class="st"><span>${STN[i]}</span><span class="v">${v}</span><div class="tr"><span style="width:${v/mx*100}%;background:${v>=100?'#3a9a4a':v>=60?'#e0a811':'#d6553b'}"></span></div></div>`).join('')}
+  <h3>Dano que recebe de cada tipo</h3>${wl}<p class="note">Conta só os tipos, sem habilidades.</p>
+  <h3>Evoluções</h3><div class="evo">${evo}</div>
+  </div>`;
+  $('sheet').classList.add('open');document.body.style.overflow='hidden';
+  if(push&&location.hash!=='#'+p.slug)history.replaceState(null,'','#'+p.slug);
+  $('xClose').focus({preventScroll:true});
+}
+const depth=p=>{let d=0,x=p;while(x.from&&byId[x.from]&&d<5){x=byId[x.from];d++}return d};
+function close(){$('sheet').classList.remove('open');document.body.style.overflow='';cur=null;if(location.hash)history.replaceState(null,'',location.pathname+location.search)}
+function step(dir){if(!cur)return;const r=filtered();let i=r.findIndex(p=>p.id===cur.id);const list=i<0?P:r;i=list.findIndex(p=>p.id===cur.id);open(list[(i+dir+list.length)%list.length])}
+$('sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('#xClose'))close();else if(e.target.closest('#xPrev'))step(-1);else if(e.target.closest('#xNext'))step(1);else{const b=e.target.closest('.evo button');if(b)open(byId[b.dataset.id])}});
+addEventListener('keydown',e=>{if(!cur)return;if(e.key==='Escape')close();if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)});
+const fromHash=()=>{const s=location.hash.slice(1);if(s&&bySlug[s])open(bySlug[s],false);else if(cur)close()};
+addEventListener('hashchange',fromHash);
+document.addEventListener('click',e=>{const c=e.target.closest('.card');if(c)open(byId[c.dataset.id])});
+/* filtros */
+$('types').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const t=b.dataset.t;S.types=S.types.includes(t)?S.types.filter(x=>x!==t):[...S.types,t].slice(-2);render()});
+$('gens').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;const g=+b.dataset.g;S.gens=S.gens.includes(g)?S.gens.filter(x=>x!==g):[...S.gens,g];render()});
+let tm;$('q').addEventListener('input',e=>{clearTimeout(tm);tm=setTimeout(()=>{S.q=e.target.value;render()},120)});
+for(const [id,k,f] of [['fColor','color'],['fHab','hab'],['fShape','shape'],['fCat','cat'],['fWeak','weak'],['fMin','min',Number],['fSort','sort']])$(id).addEventListener('change',e=>{S[k]=f?f(e.target.value):e.target.value;render()});
+$('clear').addEventListener('click',()=>{Object.assign(S,{q:'',types:[],gens:[],color:'',hab:'',shape:'',cat:'',weak:'',min:0,sort:'id'});syncInputs();render()});
+/* foto e descrição com Claude */
+let sample=null,ctl=null;
+const ai=$('ai');
+function aiShell(title,extra=''){ai.hidden=false;ai.innerHTML=`<div class="head"><h2>${title}</h2><button class="clear" id="aiX">Fechar</button></div>${extra}<p class="status" id="aiS">Pensando…</p><div class="found" id="aiF"></div>`;$('aiX').onclick=()=>{ctl?.abort();ai.hidden=true};ai.scrollIntoView({behavior:'smooth',block:'start'})}
+const errMsg=c=>({not_granted:'Você não permitiu que a página use o Claude. A busca por nome e filtros continua funcionando.',rate_limited:'Muitos pedidos seguidos. Espere um pouco e tente de novo.',image_rejected:'Não consegui ler essa imagem. Tente outra foto, em JPG ou PNG.',refused:'O Claude não respondeu a esse pedido. Tente outra foto ou outras palavras.',session_expired:'Sua sessão expirou. Entre de novo no Claude e tente outra vez.',invalid_json:'A resposta veio num formato inesperado. Tente de novo.',cancelled:''}[c]??'Algo deu errado. Tente de novo.');
+function match(name){const k=norm(name);if(byNorm[k])return byNorm[k];const f=P.find(p=>p.key.startsWith(k)||k.startsWith(p.key));return f||null}
+function showFound(list){
+  const F=$('aiF');const hits=[];const miss=[];
+  for(const it of list){const p=match(it?.name||'');if(p&&!hits.some(h=>h.p.id===p.id))hits.push({p,it});else if(!p&&it?.name)miss.push(it.name)}
+  F.innerHTML=hits.map(({p,it})=>card(p).replace('</button>',`${it.confidence?`<div class="x">certeza ${esc(it.confidence)}</div>`:''}${it.note?`<div class="x">${esc(it.note)}</div>`:''}</button>`)).join('');
+  $('aiS').textContent=hits.length?`${hits.length} Pokémon encontrado${hits.length>1?'s':''}. Toque num cartão para ver a ficha.`+(miss.length?` Não achei no catálogo: ${miss.join(', ')}.`:''):'Não reconheci nenhum Pokémon. Tente uma foto mais de perto ou com mais luz.';
+}
+async function shrink(file){try{const bm=await createImageBitmap(file);const s=Math.min(1,1400/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*s);c.height=Math.round(bm.height*s);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);return await new Promise(r=>c.toBlob(b=>r(b||file),'image/jpeg',.88))}catch{return file}}
+async function byPhoto(file){
+  ctl?.abort();ctl=new AbortController();
+  const url=URL.createObjectURL(file);
+  aiShell('Busca por foto',`<img alt="Sua foto" src="${url}">`);
+  const img=await shrink(file);
+  try{
+    const r=await sample.json('Look at this photo. It may show Pokémon as toys, figures, plushies, cards, drawings, a game screen or a costume. Identify every distinct Pokémon species you can see, up to 30. Use the official English species name (for example "Mr. Mime", "Nidoran♀", "Farfetch\'d"). Reply with only JSON: {"found":[{"name":"Pikachu","confidence":"alta","note":"boneco amarelo à esquerda"}]} where confidence is "alta", "média" or "baixa" and note is a short Portuguese hint of where it is or why you are unsure. If you see no Pokémon, reply {"found":[]}.',{images:[img],signal:ctl.signal});
+    showFound(Array.isArray(r?.found)?r.found:[]);
+  }catch(e){if(e?.code==='cancelled')return;$('aiS').textContent=errMsg(e?.code);if(e?.code==='not_granted'||e?.code==='images_unavailable')$('photoBtn').hidden=true}
+}
+async function byDesc(text){
+  ctl?.abort();ctl=new AbortController();
+  aiShell('Busca por descrição',`<p>“${esc(text)}”</p>`);
+  try{
+    const r=await sample.json('A user in Brazil describes a Pokémon in Portuguese and wants to know which one it is. Description: """'+text.slice(0,500)+'"""\nList up to 8 Pokémon species that best match, most likely first, using official English species names. Reply with only JSON: {"found":[{"name":"Lapras","confidence":"alta","note":"motivo curto em português"}]}.',{signal:ctl.signal,modelTier:'default'});
+    showFound(Array.isArray(r?.found)?r.found:[]);
+  }catch(e){if(e?.code==='cancelled')return;$('aiS').textContent=errMsg(e?.code);if(e?.code==='not_granted')$('descBtn').hidden=true}
+}
+$('photoBtn').onclick=()=>$('file').click();
+$('file').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)byPhoto(f)};
+$('descBtn').onclick=()=>{ai.hidden=false;ai.innerHTML=`<div class="head"><h2>Descreva o Pokémon</h2><button class="clear" id="aiX">Fechar</button></div><p class="note">Ex.: “tartaruga azul com canhões no casco” ou “rato amarelo que solta choque”.</p><form id="dForm" class="bar" style="margin-top:8px"><input id="dText" type="text" style="border:1px solid var(--line)" placeholder="Como ele é?" aria-label="Descrição"><button class="btn" style="background:var(--red);color:#fff">Procurar</button></form>`;$('aiX').onclick=()=>{ai.hidden=true};$('dText').focus();$('dForm').onsubmit=ev=>{ev.preventDefault();const v=$('dText').value.trim();if(v)byDesc(v)}};
+(async()=>{try{sample=await window.claude?.use?.('sample');if(!sample)return;$('descBtn').hidden=false;const l=await sample.limits().catch(()=>null);if(l?.images){$('photoBtn').hidden=false;$('file').accept=l.images.mediaTypes?.join(',')||'image/*'}}catch{}})();
+/* início */
+async function start(saved){
+  try{
+    const res=await fetch('data.json');const d=await res.json();load(d);
+  }catch(e){$('sub').textContent='Não consegui carregar o catálogo. Recarregue a página.';return}
+  if(saved&&typeof saved==='object')for(const k in S)if(k in saved)S[k]=saved[k];
+  opts();syncInputs();
+  $('sub').textContent=`Todos os ${P.length.toLocaleString('pt-BR')} Pokémon, das 9 gerações. Procure pelo nome ou filtre por características.`;
+  render();fromHash();
+}
+const h=window.claude?.hot;h?.ready?h.ready(start):start(h?.data??{});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
