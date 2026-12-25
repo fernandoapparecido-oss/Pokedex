@@ -28,6 +28,7 @@ h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 4px;font-weight:70
 .btn{height:48px;border-radius:12px;border:0;padding:0 16px;font-weight:500;display:inline-flex;align-items:center;gap:8px;background:#fff;color:#8f1622}
 .btn.ghost{background:rgba(255,255,255,.16);color:#fff}
 .bar>.btn{flex:1 1 auto;justify-content:center;padding:0 10px;gap:6px}
+.bar>.dl{flex-basis:100%;font-size:14px}
 .btn svg{width:20px;height:20px}
 .btn[hidden]{display:none}
 main{padding:14px 16px 40px}
@@ -111,6 +112,7 @@ select{height:44px;border-radius:10px;border:1px solid var(--line);background:va
 <button class="btn" id="photoBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Foto</button>
 <button class="btn ghost" id="galBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M4 18l5-5 3 3 4-5 5 6"/></svg>Galeria</button>
 <button class="btn ghost" id="descBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 5h16v11H9l-5 4z"/></svg>Descrever</button>
+<button class="btn ghost dl" id="dlBtn" hidden>Baixar busca por foto melhorada (99 MB)</button>
 <input id="cam" type="file" accept="image/*" capture="environment" hidden>
 <input id="file" type="file" accept="image/*" hidden>
 </div>
@@ -317,8 +319,41 @@ async function pedir(corpo){
   try{const d=await buscar(await corpo(),me.signal);if(ctl===me&&!me.signal.aborted)showFound(d)}
   catch(e){if(ctl===me&&!me.signal.aborted)$('aiS').textContent=errMsg(e?.code)}
 }
+/* busca no aparelho (pasta ia1/), depois de baixar o modelo */
+const PODE='caches' in window&&'Worker' in window&&'OffscreenCanvas' in window&&!!crypto.subtle;
+let temIA=false,wk=null,seq=0;const espera={};
+function local(acao,extra={}){
+  if(!wk){
+    wk=new Worker('ia1/ia.js',{type:'module'});
+    wk.onmessage=({data:d})=>{if(d.tipo==='progresso'){$('dlBtn').textContent=`Baixando… ${d.pct}% (deixe o app aberto)`;return}const p=espera[d.id];delete espera[d.id];if(d.tipo==='ok')p?.ok(d.valor);else p?.no(new Error(d.erro))};
+    wk.onerror=()=>{wk?.terminate();wk=null;for(const k in espera){espera[k].no(new Error('worker'));delete espera[k]}};
+  }
+  return new Promise((ok,no)=>{const id=++seq;espera[id]={ok,no};wk.postMessage({acao,id,...extra})});
+}
+if(PODE)caches.open('pokedex-ia').then(c=>c.match('ia1/modelo')).then(m=>{temIA=!!m;$('dlBtn').hidden=temIA}).catch(()=>{});
+$('dlBtn').onclick=async()=>{
+  const b=$('dlBtn');b.disabled=true;b.textContent='Baixando… 0% (deixe o app aberto)';
+  try{navigator.storage?.persist?.();await local('baixar');temIA=true;b.textContent='Pronto! A busca por foto melhorou.';setTimeout(()=>{b.hidden=true},4000);local('preparar').catch(()=>{})}
+  catch(e){b.disabled=false;b.textContent='Não consegui baixar. Toque para tentar de novo (99 MB).'}
+};
+async function noAparelho(file){
+  const me=ctl=new AbortController();
+  $('aiS').textContent='Comparando com os 1.025 Pokémon… pode levar alguns segundos.';
+  try{
+    const ids=await local('buscar',{foto:file});if(ctl!==me||me.signal.aborted)return;
+    $('aiF').innerHTML=ids.map(i=>card(byId[i])).join('');$('aiS').textContent='Os 6 mais parecidos, do mais para o menos. Toque num cartão para ver a ficha.';
+  }catch(e){console.error('busca no aparelho:',e.message);if(ctl!==me||me.signal.aborted)return;$('aiS').textContent=e.message==='imagem'?errMsg('imagem'):'A busca no aparelho falhou. Tente a busca on-line.';if(e.message==='imagem')return}
+  $('aiF').insertAdjacentHTML('afterend','<button class="clear" id="aiNet">Não é nenhum destes? Buscar on-line</button>');
+  $('aiNet').onclick=()=>naNuvem(file);
+}
 let fotoUrl='';
 function byPhoto(file){
+  if(!temIA)return naNuvem(file);
+  ctl?.abort();URL.revokeObjectURL(fotoUrl);fotoUrl=URL.createObjectURL(file);
+  aiShell('Busca por foto',`<img alt="Sua foto" src="${fotoUrl}"><p class="note">Esta busca é feita no aparelho: a foto não é enviada.</p>`);
+  noAparelho(file);
+}
+function naNuvem(file){
   ctl?.abort();URL.revokeObjectURL(fotoUrl);fotoUrl=URL.createObjectURL(file);
   aiShell('Busca por foto',`<img alt="Sua foto" src="${fotoUrl}"><p class="note">A foto é enviada para a IA da Cloudflare só para esta busca. Evite fotos com pessoas.</p>`);
   pedir(async()=>({foto:await shrink(file)}));
@@ -327,8 +362,9 @@ function byDesc(text){
   ctl?.abort();aiShell('Busca por descrição',`<p>“${esc(text)}”</p>`);
   pedir(async()=>({texto:text}));
 }
-$('photoBtn').onclick=()=>$('cam').click();
-$('galBtn').onclick=()=>$('file').click();
+const aquecer=()=>{if(temIA)local('preparar').catch(()=>{})};
+$('photoBtn').onclick=()=>{aquecer();$('cam').click()};
+$('galBtn').onclick=()=>{aquecer();$('file').click()};
 $('cam').onchange=$('file').onchange=e=>{const f=e.target.files?.[0];e.target.value='';if(f)byPhoto(f)};
 $('descBtn').onclick=()=>{ctl?.abort();ai.hidden=false;ai.innerHTML=`<div class="head"><h2>Descreva o Pokémon</h2><button class="clear" id="aiX">Fechar</button></div><p class="note">Ex.: “tartaruga azul com canhões no casco” ou “rato amarelo que solta choque”.</p><form id="dForm" class="bar" style="margin-top:8px"><input id="dText" type="text" style="border:1px solid var(--line)" placeholder="Como ele é?" aria-label="Descrição"><button class="btn" style="background:var(--red);color:#fff">Procurar</button></form>`;$('aiX').onclick=()=>{ai.hidden=true};$('dText').focus();$('dForm').onsubmit=ev=>{ev.preventDefault();const v=$('dText').value.trim();if(v)byDesc(v)}};
 /* início */
