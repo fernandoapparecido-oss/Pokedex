@@ -66,6 +66,11 @@ select{height:44px;border-radius:10px;border:1px solid var(--line);background:va
 .status{color:var(--mute);font-size:14px}
 .found{display:flex;gap:8px;overflow-x:auto;padding:6px 0}
 .found .card{width:132px;flex:none}
+.found.seis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));overflow:visible}
+.found.seis .card{width:100%;padding:6px 4px}
+.found.seis .sp{--k:.9}
+.found.seis .nm{font-size:13px}
+.found.seis .ts .t{font-size:10px;padding:1px 5px}
 .note{font-size:12px;color:var(--mute);margin:2px 0 0}
 /* ficha */
 #sheet{position:fixed;inset:0;z-index:10;display:none;background:rgba(10,10,14,.55);align-items:flex-end;justify-content:center}
@@ -341,9 +346,9 @@ async function noAparelho(file){
   $('aiS').textContent='Comparando com os 1.025 Pokémon… pode levar alguns segundos.';
   try{
     const ids=await local('buscar',{foto:file});if(ctl!==me||me.signal.aborted)return;
-    $('aiF').innerHTML=ids.map(i=>card(byId[i])).join('');$('aiS').textContent='Os 6 mais parecidos, do mais para o menos. Toque num cartão para ver a ficha.';
-  }catch(e){console.error('busca no aparelho:',e.message);if(ctl!==me||me.signal.aborted)return;$('aiS').textContent=e.message==='imagem'?errMsg('imagem'):'A busca no aparelho falhou. Tente a busca on-line.';if(e.message==='imagem')return}
-  $('aiF').insertAdjacentHTML('afterend','<button class="clear" id="aiNet">Não é nenhum destes? Buscar on-line</button>');
+    $('aiF').classList.add('seis');$('aiF').innerHTML=ids.map(i=>card(byId[i])).join('');$('aiS').textContent='Os 6 mais parecidos, do mais para o menos. Toque num cartão para ver a ficha.';
+  }catch(e){console.error('busca no aparelho:',e.message);if(ctl!==me||me.signal.aborted)return;$('aiS').textContent=e.message==='imagem'?errMsg('imagem'):'A busca no aparelho falhou. Tente a busca pela internet.';if(e.message==='imagem')return}
+  $('aiF').insertAdjacentHTML('afterend','<button class="clear" id="aiNet">Não é nenhum destes? Buscar na internet</button>');
   $('aiNet').onclick=()=>naNuvem(file);
 }
 let fotoUrl='';
