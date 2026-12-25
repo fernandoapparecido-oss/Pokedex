@@ -330,17 +330,20 @@ let temIA=false,wk=null,seq=0;const espera={};
 function local(acao,extra={}){
   if(!wk){
     wk=new Worker('ia1/ia.js',{type:'module'});
-    wk.onmessage=({data:d})=>{if(d.tipo==='progresso'){$('dlBtn').textContent=`Baixando… ${d.pct}% (deixe o app aberto)`;return}const p=espera[d.id];delete espera[d.id];if(d.tipo==='ok')p?.ok(d.valor);else p?.no(new Error(d.erro))};
+    wk.onmessage=({data:d})=>{if(d.tipo==='progresso'){$('dlBtn').textContent=`Atualizando a busca por foto… ${d.pct}%`;return}const p=espera[d.id];delete espera[d.id];if(d.tipo==='ok')p?.ok(d.valor);else p?.no(new Error(d.erro))};
     wk.onerror=()=>{wk?.terminate();wk=null;for(const k in espera){espera[k].no(new Error('worker'));delete espera[k]}};
   }
   return new Promise((ok,no)=>{const id=++seq;espera[id]={ok,no};wk.postMessage({acao,id,...extra})});
 }
-if(PODE)caches.open('pokedex-ia').then(c=>c.match('ia1/modelo')).then(m=>{temIA=!!m;$('dlBtn').hidden=temIA}).catch(()=>{});
-$('dlBtn').onclick=async()=>{
-  const b=$('dlBtn');b.disabled=true;b.textContent='Baixando… 0% (deixe o app aberto)';
+if(PODE)caches.open('pokedex-ia').then(c=>c.match('ia1/modelo')).then(m=>{temIA=!!m;$('dlBtn').hidden=temIA;
+  // baixa sozinho, menos nos dados móveis ou com economia de dados ligada
+  const cx=navigator.connection;if(!temIA&&navigator.onLine&&cx?.type!=='cellular'&&!cx?.saveData)setTimeout(baixarIA,1500)}).catch(()=>{});
+async function baixarIA(){
+  const b=$('dlBtn');if(temIA||b.disabled)return;b.disabled=true;b.textContent='Atualizando a busca por foto… 0%';
   try{navigator.storage?.persist?.();await local('baixar');temIA=true;b.textContent='Pronto! A busca por foto melhorou.';setTimeout(()=>{b.hidden=true},4000);local('preparar').catch(()=>{})}
   catch(e){b.disabled=false;b.textContent='Não consegui baixar. Toque para tentar de novo (99 MB).'}
-};
+}
+$('dlBtn').onclick=baixarIA;
 async function noAparelho(file){
   const me=ctl=new AbortController();
   $('aiS').textContent='Comparando com os 1.025 Pokémon… pode levar alguns segundos.';
